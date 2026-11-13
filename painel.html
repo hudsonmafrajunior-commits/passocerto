@@ -45,6 +45,7 @@ header.top h1{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800}header.top p{ma
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:var(--pri-soft);color:var(--ink);font-size:.85rem;font-weight:700;border:0;cursor:pointer}
 
 /* KPIs */
+.selo{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--pri-soft);color:var(--ink);font-weight:700;font-size:.92rem}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
 .kpi .ic{grid-row:span 2;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--surface));border-radius:10px;padding:8px;box-sizing:content-box}
@@ -136,6 +137,7 @@ dialog::backdrop{background:rgba(10,20,35,.55)}
       <button class="pill" type="button" id="limpar">Limpar filtros</button>
       <span class="info" id="info"></span>
     </div></div>
+    <p class="selo" id="selo" hidden></p>
     <div class="kpis" id="kpis"></div>
     <div class="grid">
       <div class="card s4"><h2 data-ic="grafico">Nível de risco</h2><p class="note">Clique numa fatia para filtrar o painel.</p><div class="cv"><canvas id="g-risco"></canvas></div></div>
@@ -153,6 +155,7 @@ dialog::backdrop{background:rgba(10,20,35,.55)}
         <p class="note" id="tab-info" style="margin-top:8px"></p>
       </div>
     </div>
+    <p style="margin-top:20px;font-size:.78rem;color:var(--muted)" id="diag"></p>
   </div>
 </div>
 
@@ -179,6 +182,15 @@ const faixa=i=>i<65?'60 a 64':i<70?'65 a 69':i<75?'70 a 74':i<80?'75 a 79':i<85?
 const FAIXAS=['60 a 64','65 a 69','70 a 74','75 a 79','80 a 84','85 ou mais'];
 $('#f-faixa').insertAdjacentHTML('beforeend',FAIXAS.map(f=>`<option>${f}</option>`).join(''));
 
+let ACESSO={nome:'',local:''};
+function aplicarAcesso(){
+  const restrito=!!ACESSO.local;
+  $('#f-local').hidden=restrito;
+  if(restrito){$('#lnk-planilha').hidden=true}else if(C.PLANILHA_URL){$('#lnk-planilha').hidden=false}
+  $('#titulo').textContent=restrito?`Painel | ${ACESSO.local}`:'Painel da equipe | '+(C.NOME_PROJETO||'Passo Firme');
+  $('#inst').textContent=restrito?`${ACESSO.nome} · ${C.NOME_PROJETO||'Passo Firme'} · ${C.INSTITUICAO||''}`:[C.INSTITUICAO,C.SUBTITULO].filter(Boolean).join(' · ');
+  $('#selo').hidden=!restrito;$('#selo').textContent=restrito?`Acesso restrito: somente triagens do local "${ACESSO.local}"`:'';
+}
 let chave='',REG=[],F={periodo:'',local:'',aplicador:'',sexo:'',faixa:'',risco:''},G={};
 try{chave=sessionStorage.getItem('pf-chave')||''}catch(e){}
 
@@ -188,9 +200,12 @@ async function carregar(){
   try{
     const r=await fetch(`${C.API_URL}?action=dados&key=${encodeURIComponent(chave)}`);const j=await r.json();
     if(!j.ok){$('#erro').textContent=j.erro==='senha incorreta'?'Senha incorreta.':'Erro: '+j.erro;login();return}
+    if(!Array.isArray(j.registros)){$('#erro').textContent='O script publicado nesta URL é uma versão antiga, sem a parte do painel. Publique uma Nova versão no Apps Script ou confira a API_URL do config.js (termina em …'+String(C.API_URL).slice(-12)+').';login();return}
     try{sessionStorage.setItem('pf-chave',chave)}catch(e){}
     REG=(j.registros||[]).map(r=>({...r,_d:new Date(r.data_hora)})).sort((a,b)=>a._d-b._d);
     $('#login').hidden=true;$('#conteudo').hidden=false;$('#acoes').hidden=false;
+    $('#diag').textContent=`Conectado à API terminada em …${String(C.API_URL).slice(-12)} · ${j.total??REG.length} registros recebidos · ${new Date().toLocaleString('pt-BR')}`;
+    ACESSO=j.acesso||{nome:'Equipe do projeto',local:''};aplicarAcesso();
     preencherFiltros();render();
   }catch(e){$('#erro').textContent='Não foi possível conectar. Confira a API_URL no config.js e se o Apps Script foi implantado em nova versão.';login()}
 }

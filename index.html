@@ -176,7 +176,7 @@ h3{font-size:1.35rem;margin-top:28px}
   <p>Aplicação guiada de uma triagem de quedas: perguntas sobre quedas e fatores de risco, três testes físicos com cronômetro e uma checagem da segurança da casa. No final, o app mostra o nível de risco, as orientações e o encaminhamento.</p>
   <div class="two">
     <label class="field"><span class="q" style="display:block;margin:10px 0 6px">Aplicador</span><input type="text" id="i-aplicador" maxlength="60" autocomplete="name" placeholder="Seu nome"></label>
-    <label class="field"><span class="q" style="display:block;margin:10px 0 6px">Local</span><input type="text" id="i-local" maxlength="60" placeholder="Grupo, UBS, bairro"></label>
+    <label class="field"><span class="q" style="display:block;margin:10px 0 6px">Local</span><input type="text" id="i-local" maxlength="60" placeholder="Grupo, UBS, bairro" list="locais-sugeridos" autocomplete="off"><datalist id="locais-sugeridos"></datalist></label>
   </div>
   <div class="stack">
     <button class="btn" type="button" data-start="aval">Nova avaliação</button>
@@ -320,6 +320,7 @@ if(window.ILU){
 }
 
 /* aplicador e local ficam lembrados no aparelho */
+try{(C.LOCAIS||[]).forEach(l=>{const o=document.createElement('option');o.value=l;$('#locais-sugeridos').appendChild(o)})}catch(e){}
 try{$('#i-aplicador').value=localStorage.getItem('pf-aplicador')||'';$('#i-local').value=localStorage.getItem('pf-local')||''}catch(e){}
 
 let A;
